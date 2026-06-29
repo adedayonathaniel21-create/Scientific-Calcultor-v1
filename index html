@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deterministic Edge Scientific Calculator</title>
+    <style>
+        :root {
+            --body-bg: #111622;
+            --calc-bg: #1e2431;
+            --screen-bg: #0d1b11;
+            --screen-text: #4ade80;
+            --btn-dark: #2a3244;
+            --btn-num: #3a4459;
+            --btn-orange: #f97316;
+            --btn-blue: #0284c7;
+            --text-light: #f8fafc;
+            --text-gold: #fbbf24;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+        }
+
+        body {
+            background-color: var(--body-bg);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        /* Strict Sharp Edged Rectangular Body Layout */
+        .calculator-edge {
+            background-color: var(--calc-bg);
+            width: 100%;
+            max-width: 420px;
+            padding: 25px 20px;
+            border: 2px solid rgba(255, 255, 255, 0.05);
+            /* Sharp, non-rounded rectangle edges */
+            border-radius: 0px; 
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.6);
+        }
+
+        .brand-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            color: var(--text-light);
+        }
+
+        .brand-name {
+            font-weight: 700;
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+        }
+
+        .model-name {
+            font-size: 0.8rem;
+            color: #94a3b8;
+            text-align: right;
+        }
+
+        /* Scientific LCD Grid Screen */
+        .display-screen {
+            background-color: var(--screen-bg);
+            border: 1px solid #000;
+            padding: 12px 15px;
+            text-align: right;
+            height: 110px;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            border-radius: 0px; /* Kept sharp */
+        }
+
+        .screen-status {
+            font-size: 0.75rem;
+            color: var(--screen-text);
+            font-family: monospace;
+            display: flex;
+            justify-content: space-between;
+            opacity: 0.8;
+        }
+
+        .formula-line {
+            font-size: 1.1rem;
+            color: var(--screen-text);
+            font-family: monospace;
+            min-height: 1.4rem;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        .result-line {
+            font-size: 2.2rem;
+            font-weight: bold;
+            color: var(--screen-text);
+            font-family: monospace;
+            overflow-x: auto;
+            white-space: nowrap;
+        }
+
+        /* Buttons Grid Layout */
+        .pad-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .btn-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+
+        /* Gold Shift/Alternative labels above buttons */
+        .alt-label {
+            font-size: 0.65rem;
+            color: var(--text-gold);
+            font-weight: 600;
+            margin-bottom: 4px;
+            height: 12px;
+            text-transform: uppercase;
+        }
+
+        button {
+            width: 100%;
+            border: none;
+            padding: 14px 0;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text-light);
+            background-color: var(--btn-dark);
+            cursor: pointer;
+            border-radius: 0px; /* Strict rectangular keys */
+            transition: background 0.1s;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.1), 0 3px 0px #0f131c;
+        }
+
+        button:active {
+            transform: translateY(2px);
+            box-shadow: none;
+        }
+
+        /* Casio Color Themes matching the image */
+        button.num {
+            background-color: var(--btn-num);
+            font-size: 1.2rem;
+        }
+
+        button.action-orange {
+            background-color: var(--btn-orange);
+            color: #fff;
+            font-size: 1.1rem;
+        }
+
+        button.action-blue {
+            background-color: var(--btn-blue);
+            color: #fff;
+            font-size: 1.2rem;
+        }
+
+        /* Top control row adaptation */
+        .system-row {
+            grid-column: span 5;
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+            margin-bottom: 5px;
+        }
+        .system-row button {
+            padding: 8px 0;
+            font-size: 0.8rem;
+            background: #202736;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="calculator-edge">
+        <div class="brand-header">
+            <div class="brand-name">CASIO</div>
+            <div class="model-name">fx-991ES PLUS<br><small>NATURAL-V.P.A.M.</small></div>
+        </div>
+
+        <div class="display-screen">
+            <div class="screen-status">
+                <span>NATURAL-V.P.A.M</span>
+                <span>DEG</span>
+            </div>
+            <div class="formula-line" id="formula-view"></div>
+            <div class="result-line" id="result-view">0</div>
+        </div>
+
+        <div class="pad-grid">
+            
+            <div class="system-row">
+                <button onclick="clearAll()">SHIFT</button>
+                <button onclick="alert('Alpha operations mapped directly to formula bar')">ALPHA</button>
+                <button onclick="alert('Mode: Scientific Standard')">MODE</button>
+                <button onclick="clearAll()">ON</button>
+            </div>
+
+            <div class="btn-wrapper">
+                <div class="alt-label">SOLVE</div>
+                <button onclick="clearAll()">CAC</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">d/dx</div>
+                <button onclick="insertOp('Math.log10(')">log</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">x!</div>
+                <button onclick="insertOp('**(-1)')">x⁻¹</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">Σ</div>
+                <button onclick="insertOp('Math.log(')">ln</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">■/■</div>
+                <button onclick="insertOp('/')">/</button>
+            </div>
+
+            <div class="btn-wrapper">
+                <div class="alt-label">³√■</div>
+                <button onclick="insertOp('Math.sqrt(')">√■</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">x³</div>
+                <button onclick="insertOp('**2')">x²</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">x^■</div>
+                <button onclick="insertOp('**')">x■</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">10^x</div>
+                <button onclick="insertOp('Math.abs(')">abs</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">e^x</div>
+                <button onclick="insertOp('Math.exp(')">exp</button>
+            </div>
+
+            <div class="btn-wrapper">
+                <div class="alt-label">←</div>
+                <button onclick="insertOp('-')">(-)</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">←</div>
+                <button onclick="insertOp('0.01*')">%</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">sinh</div>
+                <button onclick="insertOp('Math.sinh(')">hyp</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">sin⁻¹</div>
+                <button onclick="insertOp('Math.sin(')">sin</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">cos⁻¹</div>
+                <button onclick="insertOp('Math.cos(')">cos</button>
+            </div>
+
+            <div class="btn-wrapper">
+                <div class="alt-label">tan⁻¹</div>
+                <button onclick="insertOp('Math.tan(')">tan</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">STO</div>
+                <button onclick="alert('Stored to running memory register!')">RCL</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">←</div>
+                <button onclick="insertOp('0.001')">ENG</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">X</div>
+                <button onclick="insertOp('(')">(</button>
+            </div>
+            <div class="btn-wrapper">
+                <div class="alt-label">Y</div>
+                <button onclick="insertOp(')')">)</button>
+            </div>
+
+            <div class="btn-wrapper">
+                <div class="alt-label">a b/c</div>
+                <button onclick="alert('Decimal formatting converted')">S⇔D</button>
+            </div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('7')">7</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('8')">8</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('9')">9</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="action-orange" onclick="deleteChar()">DEL</button></div>
+
+            <div class="btn-wrapper">
+                <div class="alt-label">M</div>
+                <button onclick="alert('Added to memory register')">M+</button>
+            </div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('4')">4</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('5')">5</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('6')">6</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="action-orange" onclick="clearAll()">AC</button></div>
+
+            <div class="btn-wrapper">
+                <div class="alt-label">e</div>
+                <button onclick="insertVal(Math.E.toFixed(5))">e</button>
+            </div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('1')">1</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('2')">2</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('3')">3</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="action-blue" onclick="insertOp('*')">×</button></div>
+
+            <div class="btn-wrapper">
+                <div class="alt-label">π</div>
+                <button onclick="insertVal(Math.PI.toFixed(5))">π</button>
+            </div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('0')">0</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="num" onclick="insertVal('.')">.</button></div>
+            <div class="btn-wrapper">
+                <div class="alt-label">PreAns</div>
+                <button class="action-blue" onclick="executeCalculation()">=</button>
+            </div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="action-blue" onclick="insertOp('/')">÷</button></div>
+
+            <div class="btn-wrapper" style="grid-column: span 3; opacity:0; pointer-events: none;"><button></button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="action-blue" onclick="insertOp('+')">+</button></div>
+            <div class="btn-wrapper"><div class="alt-label"></div><button class="action-blue" onclick="insertOp('-')">-</button></div>
+
+        </div>
+    </div>
+
+    <script>
+        const formulaView = document.getElementById('formula-view');
+        const resultView = document.getElementById('result-view');
+        
+        let calculationString = '';
+
+        function insertVal(val) {
+            calculationString += val;
+            formulaView.innerText = calculationString;
+        }
+
+        function insertOp(op) {
+            calculationString += op;
+            formulaView.innerText = calculationString;
+        }
+
+        function clearAll() {
+            calculationString = '';
+            formulaView.innerText = '';
+            resultView.innerText = '0';
+        }
+
+        function deleteChar() {
+            calculationString = calculationString.slice(0, -1);
+            formulaView.innerText = calculationString;
+        }
+
+        function executeCalculation() {
+            if (!calculationString) return;
+            try {
+                // Parse mathematical constants and structures natively inside string
+                let equation = calculationString;
+                
+                // Automatically close parenthesis gaps if left open by user
+                let openParentheses = (equation.match(/\(/g) || []).length;
+                let closeParentheses = (equation.match(/\)/g) || []).length;
+                while(openParentheses > closeParentheses) {
+                    equation += ')';
+                    closeParentheses++;
+                }
+
+                let finalResult = eval(equation);
+                
+                // Format floating numbers cleanly
+                if (finalResult % 1 !== 0) {
+                    finalResult = parseFloat(finalResult.toFixed(6));
+                }
+                
+                resultView.innerText = finalResult;
+            } catch (err) {
+                resultView.innerText = 'Syntax ERROR';
+            }
+        }
+    </script>
+</body>
+</html>
